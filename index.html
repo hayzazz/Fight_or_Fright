@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0810">
+<title>Fight or Fright</title>
+<style>
+  :root { --u:1cqw; --uh:1cqh; --su:1cqw; --ink:#0b0810; --blood:#a3202f; --bone:#e8dfc6; --moss:#7fae6a; --amber:#e0a13a; --panel:#17101c; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:#000; overflow:hidden; color:var(--bone); font-family:"Palatino Linotype","Book Antiqua",Palatino,Georgia,serif; touch-action:none; user-select:none; -webkit-user-select:none; }
+  #wrap { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:#000; }
+  #stage { position:relative; width:min(100vw, calc(100vh * 16 / 9)); aspect-ratio:16/9; container-type:size; overflow:hidden; background:var(--ink); }
+  canvas { position:absolute; inset:0; width:100%; height:100%; image-rendering:auto; }
+  /* touch-action is not inherited: set it on everything so double-tap zoom is off for every button/card */
+  *, *::before, *::after { touch-action:manipulation; -webkit-tap-highlight-color:transparent; -webkit-touch-callout:none; }
+  html, body, canvas, #touch, #joyZone { touch-action:none; }
+  input { touch-action:auto; }
+  .hidden { display:none !important; }
+  .ov { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; background:radial-gradient(ellipse at 50% 40%, rgba(24,10,30,.82), rgba(4,2,8,.96)); text-align:center; }
+  h1 { margin:0; font-size:calc(6.4*var(--u)); line-height:.95; font-style:italic; font-weight:900; letter-spacing:.01em; color:var(--bone); text-shadow:0 calc(.5*var(--u)) 0 var(--blood), 0 calc(1.4*var(--u)) calc(3*var(--u)) rgba(163,32,47,.55); }
+  h2 { margin:0 0 calc(2*var(--uh)); font-size:calc(4.4*var(--u)); font-style:italic; color:var(--bone); text-shadow:0 calc(.3*var(--u)) 0 var(--blood); }
+  .tag { margin:calc(1.4*var(--uh)) 0 calc(2.6*var(--uh)); font-size:calc(1.8*var(--u)); color:#b9aa8c; font-style:italic; }
+  #cards, #rwCards { display:flex; gap:calc(2.4*var(--u)); justify-content:center; }
+  #cards .card { width:calc(22.6*var(--u)); }
+  .sprw { height:calc(13.4*var(--u)); display:flex; align-items:flex-end; justify-content:center; margin-bottom:calc(.4*var(--uh)); }
+  .sprw .spr { margin:0; flex:none; }
+  .card { width:calc(23*var(--u)); padding:calc(1*var(--u)) calc(1.4*var(--u)) calc(1.2*var(--u)); background:var(--panel); border:calc(.25*var(--u)) solid #4a2a3a; border-radius:calc(.6*var(--u)); cursor:pointer; text-align:left; transition:transform .12s, border-color .12s; }
+  .card:hover, .card:focus-visible { transform:translateY(calc(-.8*var(--uh))); border-color:var(--amber); outline:none; }
+  .card .nm { font-size:calc(2.5*var(--u)); font-weight:900; font-style:italic; }
+  .card .ds { font-size:calc(1.4*var(--u)); line-height:1.3; color:#c9bda0; margin-top:calc(.6*var(--uh)); }
+  .card .st { font-size:calc(1.2*var(--u)); color:var(--moss); margin-top:calc(.8*var(--uh)); line-height:1.4; }
+  .spr { width:calc(10*var(--u)); height:calc(10*var(--u)); margin:0 auto calc(.4*var(--uh)); background-repeat:no-repeat; }
+  .rw { width:calc(22*var(--u)); text-align:center; }
+  .rw .ic { font-size:calc(5*var(--u)); line-height:1.2; }
+  .rw .nm { font-size:calc(2.2*var(--u)); margin-top:calc(.6*var(--uh)); }
+  .rw .ds { font-size:calc(1.6*var(--u)); margin:calc(1*var(--uh)) 0 0; }
+  .rw .key { margin-top:calc(1.4*var(--uh)); font-size:calc(1.3*var(--u)); color:#8c7f66; }
+  #help { margin-top:calc(2.6*var(--uh)); font-size:calc(1.3*var(--u)); color:#8c7f66; }
+  .menu { display:flex; flex-direction:column; gap:calc(1.6*var(--uh)); align-items:stretch; width:calc(30*var(--u)); }
+  .btn.sec { font-size:calc(1.9*var(--u)); font-style:normal; font-weight:700; color:var(--bone); background:var(--panel); border:calc(.25*var(--u)) solid #4a2a3a; box-shadow:none; padding:calc(1.1*var(--uh)) calc(2*var(--u)); }
+  .btn.sec:hover, .btn.sec:focus-visible { border-color:var(--amber); background:#22162a; }
+  .pw { display:flex; flex-wrap:wrap; gap:calc(1*var(--uh)) calc(1*var(--u)); align-items:center; }
+  .pw.hidden { display:none; }
+  .pw input { flex:1; min-width:0; font:inherit; font-size:max(16px,calc(1.9*var(--u))); padding:calc(1.1*var(--uh)) calc(1.2*var(--u)); color:var(--bone); background:#120b18; border:calc(.25*var(--u)) solid var(--amber); border-radius:calc(.5*var(--u)); }
+  .pwerr { flex-basis:100%; font-size:calc(1.5*var(--u)); color:#ff6a5a; min-height:calc(1.6*var(--u)); }
+  .btn.sec:active { transform:translateY(calc(.3*var(--uh))); }
+  .stats { display:grid; grid-template-columns:auto auto; gap:calc(1.2*var(--uh)) calc(3*var(--u)); font-size:calc(2.4*var(--u)); margin:calc(2*var(--uh)) 0 calc(3.4*var(--uh)); text-align:left; }
+  .stats b { color:var(--amber); text-align:right; font-weight:900; }
+  .btn { font:inherit; font-size:calc(2.3*var(--u)); font-weight:900; font-style:italic; color:var(--ink); background:var(--bone); border:0; border-radius:calc(.5*var(--u)); padding:calc(1.2*var(--uh)) calc(3.2*var(--u)); cursor:pointer; box-shadow:0 calc(.5*var(--uh)) 0 var(--blood); }
+  .btn:hover, .btn:focus-visible { background:#fff7df; outline:none; }
+  .btn:active { transform:translateY(calc(.4*var(--uh))); box-shadow:0 calc(.1*var(--uh)) 0 var(--blood); }
+  #loading { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:var(--ink); font-size:2.6cqw; font-style:italic; color:#b9aa8c; z-index:9; }
+  #topbtns { position:absolute; top:1.4cqh; right:1.4cqw; display:flex; gap:.8cqw; z-index:5; }
+  #topbtns button { width:4.2cqw; height:4.2cqw; min-width:30px; min-height:30px; font-size:2cqw; border:0; border-radius:.6cqw; color:var(--bone); background:rgba(20,10,26,.6); cursor:pointer; }
+  /* touch controls */
+  #touch { position:absolute; inset:0; pointer-events:none; display:none; z-index:4; }
+  body.touch #touch { display:block; }
+  body.uimenu #touch { display:none !important; }
+  .ov { z-index:3; }
+  #joyZone { position:absolute; left:0; bottom:0; width:46%; height:72%; pointer-events:auto; }
+  #joyBase { position:absolute; width:15cqw; height:15cqw; margin:-7.5cqw 0 0 -7.5cqw; border-radius:50%; border:.35cqw solid rgba(232,223,198,.35); background:rgba(20,10,26,.35); display:none; }
+  #joyKnob { position:absolute; left:50%; top:50%; width:7cqw; height:7cqw; margin:-3.5cqw 0 0 -3.5cqw; border-radius:50%; background:rgba(232,223,198,.55); }
+  .tb { position:absolute; width:10.5cqw; height:10.5cqw; border-radius:50%; border:.35cqw solid rgba(232,223,198,.5); background:rgba(20,10,26,.5); color:var(--bone); display:flex; align-items:center; justify-content:center; text-align:center; font-size:1.7cqw; font-weight:900; font-style:italic; pointer-events:auto; line-height:1.05; }
+  .tb.on { background:rgba(163,32,47,.7); transform:scale(.94); }
+  #btnMelee { right:3cqw; bottom:7cqh; } #btnRange { right:15cqw; bottom:14cqh; } #btnJump { right:3cqw; bottom:31cqh; } #btnSpec { right:17cqw; bottom:36cqh; width:9cqw; height:9cqw; border-color:var(--amber); }
+  body.touch #help, body.touch .card .nm span, body.touch .rw .key { display:none; }
+
+  /* ---- portrait phones: game stays 16:9 at the top, controls live in a panel below it ---- */
+  body.pt { --u:2.4vw; --uh:.9vh; --su:2vw; }
+  body.pt #wrap { align-items:flex-start; justify-content:flex-start; }
+  body.pt #stage { width:100vw; overflow:visible; }
+  body.pt #touch { inset:auto; left:0; top:100%; width:100%; height:calc(100vh - 56.25vw); height:calc(100dvh - 56.25vw); background:linear-gradient(#150d1b,#0b0810); border-top:.8vw solid #3a1f2d; pointer-events:auto; }
+  body.pt #joyZone { left:0; top:0; bottom:auto; width:50%; height:100%; }
+  body.pt #joyBase { width:34vw; height:34vw; margin:-17vw 0 0 -17vw; border-width:.9vw; }
+  body.pt #joyKnob { width:16vw; height:16vw; margin:-8vw 0 0 -8vw; }
+  body.pt .tb { width:24vw; height:24vw; font-size:4.2vw; border-width:.9vw; }
+  body.pt #btnMelee { right:4vw; bottom:8vw; }
+  body.pt #btnRange { right:30vw; bottom:15vw; }
+  body.pt #btnJump  { right:4vw; bottom:36vw; }
+  body.pt #btnSpec  { right:30vw; bottom:43vw; width:22vw; height:22vw; }
+  body.pt #topbtns { top:calc(100% + 2.5vw); right:3vw; gap:2vw; z-index:5; }
+  body.pt #topbtns button { width:11vw; height:11vw; font-size:5vw; border-radius:2vw; background:rgba(60,36,70,.8); }
+  body.pt #btnFs { display:none; }
+  body.pt.uimenu #topbtns { display:none; }
+  body.pt .ov { inset:auto; left:0; top:0; right:auto; bottom:auto; width:100vw; height:100vh; height:100dvh; padding:3vh 4vw; justify-content:flex-start; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; }
+  body.pt .ov * { touch-action:pan-y; }
+  body.pt .ov::before, body.pt .ov::after { content:""; flex:0 0 auto; }   /* centres the content but lets it scroll when it is taller than the screen */
+  body.pt .ov::before { margin-bottom:auto; } body.pt .ov::after { margin-top:auto; }
+  body.pt .ov h2 { margin-bottom:3vh; }
+  body.pt #cards, body.pt #rwCards { flex-direction:column; align-items:center; gap:2.4vw; width:100%; }
+  body.pt #cards .card { width:92vw; display:grid; grid-template-columns:36vw 1fr; column-gap:1vw; align-items:center; padding:2vw 3vw; }
+  body.pt #cards .sprw { grid-row:1 / 4; grid-column:1; margin:0; }
+  body.pt #cards .nm, body.pt #cards .ds, body.pt #cards .st { grid-column:2; margin-top:0; }
+  body.pt #cards .st { margin-top:1vw; }
+  body.pt .rw { width:92vw; display:grid; grid-template-columns:16vw 1fr; column-gap:3vw; align-items:center; text-align:left; padding:3vw 4vw; }
+  body.pt .rw .ic { grid-row:1 / 3; font-size:10vw; text-align:center; }
+  body.pt .rw .nm, body.pt .rw .ds { grid-column:2; margin:0; }
+  body.pt .rw .ds { margin-top:1vw; }
+  body.pt .stats { gap:2vh 6vw; margin:3vh 0 5vh; }
+  body.pt .menu { width:78vw; }
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+  <canvas id="game"></canvas>
+
+  <div id="title" class="ov">
+    <h1>FIGHT OR<br>FRIGHT</h1>
+    <p class="tag">Five nights. Five horrors. One fighter walks out.</p>
+    <div class="menu">
+      <button class="btn" id="tPlay">Play Game</button>
+      <button class="btn sec" id="tOptions">Options</button>
+    </div>
+    <div id="help">Move: arrows / WASD &nbsp;·&nbsp; Jump: Space &nbsp;·&nbsp; Melee: J &nbsp;·&nbsp; Ranged: K &nbsp;·&nbsp; Special / Cast: L &nbsp;·&nbsp; Pause menu: Esc or P &nbsp;·&nbsp; Mute: M</div>
+  </div>
+
+  <div id="select" class="ov hidden">
+    <h2>Choose your fighter</h2>
+    <div id="cards"></div>
+    <button class="btn sec" id="tSelBack" style="margin-top:2.4cqh">Back</button>
+  </div>
+
+  <div id="options" class="ov hidden">
+    <h2>Options</h2>
+    <div class="menu">
+      <button class="btn sec" id="opSfx">Sound effects: On</button>
+      <button class="btn sec" id="opMusic">Music: On</button>
+      <button class="btn sec" id="opDev">Developer mode: Off</button>
+      <div id="opPw" class="pw hidden"><input id="opPwIn" type="password" placeholder="Password" autocomplete="off" spellcheck="false"><button class="btn sec" id="opPwGo">Unlock</button><div id="opPwErr" class="pwerr"></div></div>
+      <button class="btn" id="opBack">Back</button>
+    </div>
+  </div>
+
+  <div id="pause" class="ov hidden">
+    <h2>Paused</h2>
+    <div class="menu">
+      <button class="btn" id="pmResume">Resume</button>
+      <button class="btn sec" id="pmSfx">Sound effects: On</button>
+      <button class="btn sec" id="pmMusic">Music: On</button>
+      <button class="btn sec" id="pmDev">Developer mode: Off</button>
+      <div id="pmPw" class="pw hidden"><input id="pmPwIn" type="password" placeholder="Password" autocomplete="off" spellcheck="false"><button class="btn sec" id="pmPwGo">Unlock</button><div id="pmPwErr" class="pwerr"></div></div>
+      <button class="btn sec hidden" id="pmSkip">Dev: skip this wave (P)</button>
+      <button class="btn sec" id="pmMenu">Main menu</button>
+    </div>
+  </div>
+
+  <div id="reward" class="ov hidden"><h2 id="rwTitle"></h2><div id="rwCards"></div></div>
+
+  <div id="finish" class="ov hidden">
+    <h1 id="fnTitle" style="font-size:calc(7.5*var(--u))"></h1>
+    <div class="stats">
+      <span>Enemies killed</span><b id="fnKills"></b>
+      <span>Stages beaten</span><b id="fnStages"></b>
+      <span>Time</span><b id="fnTime"></b>
+    </div>
+    <button class="btn" id="btnAgain">Fight again</button>
+  </div>
+
+  <div id="touch">
+    <div id="joyZone"><div id="joyBase"><div id="joyKnob"></div></div></div>
+    <div class="tb" id="btnJump">JUMP</div>
+    <div class="tb" id="btnMelee">MELEE</div>
+    <div class="tb" id="btnRange">RANGED</div>
+    <div class="tb" id="btnSpec">SPECIAL</div>
+  </div>
+  <div id="topbtns"><button id="btnPause" title="Pause (P)">&#10074;&#10074;</button><button id="btnMute" title="Mute (M)">&#128266;</button><button id="btnFs" title="Fullscreen">&#9974;</button></div>
+  <div id="loading">Digging up the sprites&hellip;</div>
+</div></div>
+
+<script src="js/balance.js"></script>
+<script src="sprites/layouts.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/bgfx.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
